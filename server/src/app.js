@@ -91,13 +91,17 @@ export function createApp({ cfg, now = () => new Date(), fetchImpl }) {
     available: realAvailable(), mode: cfg.mode,
     ...(realAvailable() ? {} : { fix: realFix() }),
   }));
+  // Both routes reach PingFederate, so they answer 409 mock_mode in Mock before anything else (no network access, no netguard permit).
+  const mockGate = (_req, res) => res.status(409).json({ error: 'mock_mode', message: 'Mock mode never signs in to PingFederate. Switch to Real to sign in.' });
   app.post('/api/auth/real/start', wrap(async (req, res) => {
+    if (cfg.mode === 'mock') return mockGate(req, res);
     if (!realAvailable()) return res.status(409).json({ error: 'conflict', message: realFix() || 'Real mode is not available.' });
     const run = await pfLogin.start();
     loginRuns.set(req.workspaceId, run);
     res.json({ ok: true, status: run.status });
   }));
   app.post('/api/auth/real/credentials', wrap(async (req, res) => {
+    if (cfg.mode === 'mock') return mockGate(req, res);
     if (!realAvailable()) return res.status(409).json({ error: 'conflict', message: realFix() || 'Real mode is not available.' });
     const run = loginRuns.get(req.workspaceId);
     try {
