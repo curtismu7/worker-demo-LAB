@@ -31,10 +31,10 @@ export function exchangesOf(steps) {
   return list.map((e, n) => ({ ...e, step: n + 1, status: e.trace.response?.status ?? null }));
 }
 
-// The Real-or-mock modal's lines (replaces the old simulation banner). Hosted only changes the opening word; REAL says what stays mocked.
+// The Real-or-mock modal's lines (replaces the old simulation banner). Hosted only changes the opening word; REAL says whose token is real and what stays mocked. mode={null} until /api/info answers (or if it fails).
 export const MODE_LINES = {
   mock: (hosted) => `${hosted ? "Hosted and simulated" : "Simulated"}: GitHub, CloudWatch, the knowledge base and the backlog are mocks, and a mock table inside this app that mirrors the Privilege demo makes every policy decision. Tokens are mock-issued and unsigned, and your runs are private to this browser session.`,
-  real: "Tokens come from a real PingFederate login (pi.flow) and policy decisions come from the local Privilege demo. GitHub, CloudWatch, the knowledge base and the backlog are still mocks.",
+  real: "After you sign in with PingFederate (pi.flow), runs use that real token (the unattended lane gets a client_credentials token) and every call goes to the local Privilege demo's door for its policy decision. Before you sign in, and for the approver, tokens come from the demo's stub issuer. GitHub, CloudWatch, the knowledge base and the backlog are still mocks.",
 };
 
 const THEME_KEY = "wkd.theme";
@@ -88,7 +88,7 @@ export default function App() {
   const [customer, setCustomer] = useState({ brand: { name: "Worker agent demo" }, vocabulary: { person: "Person", agent: "Agent" } });
   const [presenter, setPresenter] = useState(false);
   const [info, setInfo] = useState({ mode: "local", hosted: false });
-  const [infoKnown, setInfoKnown] = useState(false); // the modal waits for /api/info: the default above must never flash REAL
+  const [infoKnown, setInfoKnown] = useState(false); // the modal gets mode={null} until /api/info answers: the default above must never flash REAL
   const changeMode = async (source) => {
     try {
       const res = await fetch("/api/mode", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ source }) });
@@ -213,7 +213,7 @@ export default function App() {
       {info.source === "real" && realAuth.subject && (
         <p className="banner" role="status">Signed in as <strong>{realAuth.subject}</strong> (verified against the PingFederate JWKS at sign-in). Runs use this real token.</p>
       )}
-      <p className="lede">An agent acts for a signed-in person. Every tool call it makes goes through the Privilege policy enforcement point, which allows it, denies it, or holds it for a human. <strong>Mock mode:</strong> GitHub, the knowledge base and the backlog are simulated.</p>
+      <p className="lede">An agent acts for a signed-in person. Every tool call it makes goes through the Privilege policy enforcement point, which allows it, denies it, or holds it for a human. <strong>Always simulated:</strong> GitHub, CloudWatch, the knowledge base and the backlog (in Mock mode the policy decisions and tokens are too).</p>
 
       <section className="controls" aria-label="Run controls">
         <label>Scenario
@@ -298,7 +298,7 @@ export default function App() {
       <TalkTrackDialog isOpen={talkOpen} onClose={() => setTalkOpen(false)} talk={talkSteps} />
 
     </main>
-    <ModeModal key="mode-modal" mode={info.mode === "mock" ? "mock" : "real"} lines={{ mock: MODE_LINES.mock(info.hosted === true), real: MODE_LINES.real }} suppress={!infoKnown} storageKey="wkd-mode" />
+    <ModeModal key="mode-modal" mode={!infoKnown ? null : info.mode === "mock" ? "mock" : "real"} lines={{ mock: MODE_LINES.mock(info.hosted === true), real: MODE_LINES.real }} storageKey="wkd-mode" />
     </>
   );
 }

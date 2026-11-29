@@ -39,8 +39,10 @@ describe("Real-or-mock modal", () => {
     const modal = await screen.findByTestId("mode-modal");
     expect(modal).toHaveAttribute("data-mode", "real");
     expect(modal.textContent).toMatch(/^REAL/);
-    expect(modal).toHaveTextContent(/real PingFederate login \(pi\.flow\)/);
-    expect(modal).toHaveTextContent(/local Privilege demo/);
+    expect(modal).toHaveTextContent(/After you sign in with PingFederate \(pi\.flow\), runs use that real token/);
+    expect(modal).toHaveTextContent(/client_credentials token/);
+    expect(modal).toHaveTextContent(/local Privilege demo's door/);
+    expect(modal).toHaveTextContent(/Before you sign in, and for the approver, tokens come from the demo's stub issuer/);
     expect(modal).toHaveTextContent(/GitHub, CloudWatch, the knowledge base and the backlog are still mocks/);
   });
 
@@ -53,6 +55,14 @@ describe("Real-or-mock modal", () => {
     expect(screen.queryByTestId("mode-modal")).not.toBeInTheDocument();
     release();
     expect((await screen.findByTestId("mode-modal")).getAttribute("data-mode")).toBe("mock");
+  });
+
+  it("when /api/info fails the mode is unknown: no modal, never a wrong REAL", async () => {
+    globalThis.fetch = vi.fn(async (url) => (url === "/api/info" ? { ok: false, status: 500, json: async () => ({}) } : { ok: true, status: 200, json: async () => answer(url, {}) }));
+    render(<App />);
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Acme Power" })).toBeInTheDocument());
+    await new Promise((r) => { setTimeout(r, 50); });
+    expect(screen.queryByTestId("mode-modal")).not.toBeInTheDocument();
   });
 
   it("a mode that is dismissed stays closed for the session; switching Mock to Real shows REAL", async () => {
