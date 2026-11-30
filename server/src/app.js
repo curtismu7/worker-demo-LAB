@@ -47,7 +47,7 @@ export function createApp({ cfg, now = () => new Date(), fetchImpl }) {
     req.runner = workspaces.get(workspaceId);
     next();
   });
-  // What this build is: the banner and the deploy check read it (verify by content, not by a 200).
+  // What this build is: the page's mode modal and the deploy check read it (verify by content, not by a 200).
   // Rule 19: source + realAvailable; Real = the local Privilege demo's MCP door (PEP) and stub issuer.
   const realAvailable = () => {
     if (!cfg.pfAuthClientId || !cfg.pfAuthClientSecret || !cfg.pfAuthRedirectUri) return false; // Real = real login
@@ -91,13 +91,17 @@ export function createApp({ cfg, now = () => new Date(), fetchImpl }) {
     available: realAvailable(), mode: cfg.mode,
     ...(realAvailable() ? {} : { fix: realFix() }),
   }));
+  // Both routes reach PingFederate, so they answer 409 mock_mode in Mock before anything else (no network access, no netguard permit).
+  const mockGate = (_req, res) => res.status(409).json({ error: 'mock_mode', message: 'Mock mode never signs in to PingFederate. Switch to Real to sign in.' });
   app.post('/api/auth/real/start', wrap(async (req, res) => {
+    if (cfg.mode === 'mock') return mockGate(req, res);
     if (!realAvailable()) return res.status(409).json({ error: 'conflict', message: realFix() || 'Real mode is not available.' });
     const run = await pfLogin.start();
     loginRuns.set(req.workspaceId, run);
     res.json({ ok: true, status: run.status });
   }));
   app.post('/api/auth/real/credentials', wrap(async (req, res) => {
+    if (cfg.mode === 'mock') return mockGate(req, res);
     if (!realAvailable()) return res.status(409).json({ error: 'conflict', message: realFix() || 'Real mode is not available.' });
     const run = loginRuns.get(req.workspaceId);
     try {
