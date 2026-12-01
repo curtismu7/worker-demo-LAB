@@ -74,7 +74,7 @@ describe("Real-or-mock modal", () => {
     render(<App />);
     fireEvent.click(await screen.findByTestId("mode-modal-ok"));
     expect(screen.queryByTestId("mode-modal")).not.toBeInTheDocument();
-    fireEvent.change(await screen.findByTestId("mode-select"), { target: { value: "real" } });
+    fireEvent.click(await screen.findByTestId("mode-real"));
     const modal = await screen.findByTestId("mode-modal");
     expect(modal).toHaveAttribute("data-mode", "real");
   });
